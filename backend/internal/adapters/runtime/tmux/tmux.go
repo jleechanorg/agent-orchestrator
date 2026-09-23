@@ -23,6 +23,10 @@ import (
 const (
 	defaultTimeout    = 5 * time.Second
 	defaultChunkBytes = 16 * 1024
+	// inputEnterDelay lets interactive agents finish processing a literal
+	// terminal paste before the submit key arrives. It mirrors the ConPTY
+	// runtime's PTY_INPUT_ENTER_DELAY_MS behaviour.
+	inputEnterDelay = 300 * time.Millisecond
 )
 
 var sessionIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
@@ -46,6 +50,7 @@ type Runtime struct {
 	timeout   time.Duration
 	chunkSize int
 	runner    runner
+	sleep     func(time.Duration)
 }
 
 var _ ports.Runtime = (*Runtime)(nil)
@@ -96,6 +101,7 @@ func New(opts Options) *Runtime {
 		timeout:   timeout,
 		chunkSize: chunkSize,
 		runner:    execRunner{},
+		sleep:     time.Sleep,
 	}
 }
 
@@ -205,6 +211,7 @@ func (r *Runtime) SendMessage(ctx context.Context, handle ports.RuntimeHandle, m
 			return fmt.Errorf("tmux runtime: send message %s: %w", id, err)
 		}
 	}
+	r.sleep(inputEnterDelay)
 	if _, err := r.run(ctx, sendEnterArgs(id)...); err != nil {
 		return fmt.Errorf("tmux runtime: send enter %s: %w", id, err)
 	}

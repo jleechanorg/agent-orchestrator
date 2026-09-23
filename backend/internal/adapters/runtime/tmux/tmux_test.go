@@ -469,6 +469,32 @@ func TestSendMessageChunksAndSendsEnter(t *testing.T) {
 	}
 }
 
+// Codex consumes a pasted prompt asynchronously.  The submit key must follow
+// the literal paste after the same settling interval used by the ConPTY
+// runtime, otherwise an immediate Enter can be dropped while the composer is
+// still handling the paste.
+func TestSendMessageWaitsBeforeSubmittingExactlyOneEnter(t *testing.T) {
+	r, fr := newTestRuntime(0)
+	var slept []time.Duration
+	r.sleep = func(delay time.Duration) { slept = append(slept, delay) }
+
+	if err := r.SendMessage(context.Background(), ports.RuntimeHandle{ID: "sess-1"}, "resume this PR"); err != nil {
+		t.Fatalf("SendMessage: %v", err)
+	}
+	if got, want := slept, []time.Duration{inputEnterDelay}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("sleep delays = %#v, want %#v", got, want)
+	}
+	if got, want := len(fr.calls), 2; got != want {
+		t.Fatalf("calls = %d, want %d (literal text + one Enter)", got, want)
+	}
+	if got, want := fr.calls[0].args, sendKeysLiteralArgs("sess-1", "resume this PR"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("text args = %#v, want %#v", got, want)
+	}
+	if got, want := fr.calls[1].args, sendEnterArgs("sess-1"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("Enter args = %#v, want %#v", got, want)
+	}
+}
+
 func TestSendMessageUsesLiteralFlag(t *testing.T) {
 	r, fr := newTestRuntime(0)
 	if err := r.SendMessage(context.Background(), ports.RuntimeHandle{ID: "sess-1"}, "Enter"); err != nil {
