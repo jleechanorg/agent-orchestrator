@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -111,7 +112,8 @@ func (m *Manager) ApplyRuntimeObservation(ctx context.Context, id domain.Session
 
 // ApplyActivitySignal records an authoritative agent activity signal.
 func (m *Manager) ApplyActivitySignal(ctx context.Context, id domain.SessionID, s ports.ActivitySignal) error {
-	if !s.Valid {
+	agentSessionID := strings.TrimSpace(s.AgentSessionID)
+	if !s.Valid && agentSessionID == "" {
 		return nil
 	}
 	var intent *ports.NotificationIntent
@@ -133,21 +135,27 @@ func (m *Manager) ApplyActivitySignal(ctx context.Context, id domain.SessionID, 
 	prevState := rec.Activity.State
 	prevAt := rec.Activity.LastActivityAt
 	next := rec
+	metadataChanged := agentSessionID != "" && next.Metadata.AgentSessionID != agentSessionID
+	if metadataChanged {
+		next.Metadata.AgentSessionID = agentSessionID
+	}
 	act := domain.Activity{State: s.State, LastActivityAt: timeOr(s.Timestamp, now)}
 	// A same-state repeat is still a write when it is the FIRST signal for
 	// this spawn: the receipt itself is a durable fact (it clears the
 	// no_signal display status). Hook deliveries are best-effort, so the
 	// first to ARRIVE may match the seeded state — e.g. a turn's "active"
 	// POST is lost and its Stop hook lands idle on the idle-seeded row.
-	if sameActivity(rec.Activity, act) && !rec.FirstSignalAt.IsZero() {
+	if s.Valid && sameActivity(rec.Activity, act) && !rec.FirstSignalAt.IsZero() && !metadataChanged {
 		m.mu.Unlock()
 		return nil
 	}
-	next.Activity = act
-	if next.FirstSignalAt.IsZero() {
+	if s.Valid {
+		next.Activity = act
+	}
+	if s.Valid && next.FirstSignalAt.IsZero() {
 		next.FirstSignalAt = timeOr(s.Timestamp, now)
 	}
-	if s.State == domain.ActivityExited {
+	if s.Valid && s.State == domain.ActivityExited {
 		next.IsTerminated = true
 	}
 	next.UpdatedAt = now

@@ -1,6 +1,11 @@
 package codex
 
-import "github.com/aoagents/agent-orchestrator/backend/internal/domain"
+import (
+	"encoding/json"
+	"strings"
+
+	"github.com/aoagents/agent-orchestrator/backend/internal/domain"
+)
 
 // DeriveActivityState maps a Codex hook event onto an AO activity state. The
 // bool is false when the event carries no activity signal.
@@ -20,4 +25,17 @@ func DeriveActivityState(event string, _ []byte) (domain.ActivityState, bool) {
 	default:
 		return "", false
 	}
+}
+
+// SessionStartAgentSessionID extracts Codex's native session id from its
+// SessionStart hook payload. SessionStart is metadata-only for activity, but
+// the id is needed to resume an AO session with `codex resume` after restart.
+func SessionStartAgentSessionID(payload []byte) string {
+	var event struct {
+		SessionID string `json:"session_id"`
+	}
+	if err := json.Unmarshal(payload, &event); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(event.SessionID)
 }

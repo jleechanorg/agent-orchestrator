@@ -205,6 +205,32 @@ func TestRestoreRoundTripPreservesMetadata(t *testing.T) {
 	}
 }
 
+func TestCodexSessionStartIDPersistsAndEnablesRestore(t *testing.T) {
+	ctx := context.Background()
+	st := newStack(t)
+	sess, err := st.sm.Spawn(ctx, ports.SpawnConfig{ProjectID: "mer", Kind: domain.KindWorker, Branch: "b", Prompt: "prompt"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const nativeID = "019e950e-52e0-7411-961b-d380ca7e610f"
+	if err := st.lcm.ApplyActivitySignal(ctx, sess.ID, ports.ActivitySignal{AgentSessionID: nativeID}); err != nil {
+		t.Fatal(err)
+	}
+	rec, ok, err := st.store.GetSession(ctx, sess.ID)
+	if err != nil || !ok {
+		t.Fatalf("GetSession = (%+v, %v, %v)", rec, ok, err)
+	}
+	if rec.Metadata.AgentSessionID != nativeID {
+		t.Fatalf("stored native id = %q, want %q", rec.Metadata.AgentSessionID, nativeID)
+	}
+	if _, err := st.sm.Kill(ctx, sess.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.sm.Restore(ctx, sess.ID); err != nil {
+		t.Fatalf("restore with persisted native id: %v", err)
+	}
+}
+
 // TestReconcile_TerminatesDeadLiveSessionAndReapsLeakedTmux exercises
 // Manager.Reconcile against a real sqlite.Store:
 //

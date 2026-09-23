@@ -66,6 +66,19 @@ func TestSessionsAPI_ActivityAppliesSignal(t *testing.T) {
 	}
 }
 
+func TestSessionsAPI_ActivityCapturesNativeSessionIDWithoutState(t *testing.T) {
+	rec := &fakeActivityRecorder{}
+	srv := newActivityTestServer(t, rec)
+
+	body, status, _ := doRequest(t, srv, "POST", "/api/v1/sessions/ao-1/activity", `{"agentSessionId":"019e950e-52e0-7411-961b-d380ca7e610f"}`)
+	if status != http.StatusOK {
+		t.Fatalf("activity = %d, want 200; body=%s", status, body)
+	}
+	if rec.calls != 1 || rec.gotSignal.AgentSessionID != "019e950e-52e0-7411-961b-d380ca7e610f" {
+		t.Fatalf("recorder = %#v", rec)
+	}
+}
+
 func TestSessionsAPI_ActivityRejectsUnknownState(t *testing.T) {
 	rec := &fakeActivityRecorder{}
 	srv := newActivityTestServer(t, rec)

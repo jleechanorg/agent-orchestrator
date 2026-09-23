@@ -130,6 +130,33 @@ func TestHooks_CodexPermissionRequestReportsWaitingInput(t *testing.T) {
 	}
 }
 
+func TestHooks_CodexSessionStartReportsNativeSessionID(t *testing.T) {
+	t.Setenv("AO_SESSION_ID", "ao-7")
+	cfg := setConfigEnv(t)
+	srv, capture := activityServer(t, http.StatusOK, `{"ok":true}`)
+	writeRunFileFor(t, cfg, srv)
+
+	_, _, err := executeCLI(t, Deps{
+		In:           strings.NewReader(`{"session_id":"019e950e-52e0-7411-961b-d380ca7e610f"}`),
+		ProcessAlive: func(int) bool { return true },
+	}, "hooks", "codex", "session-start")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if capture.hits != 1 {
+		t.Fatalf("hits = %d, want 1", capture.hits)
+	}
+	var req struct {
+		AgentSessionID string `json:"agentSessionId"`
+	}
+	if err := json.Unmarshal([]byte(capture.body), &req); err != nil {
+		t.Fatalf("decode request: %v; body=%s", err, capture.body)
+	}
+	if req.AgentSessionID != "019e950e-52e0-7411-961b-d380ca7e610f" {
+		t.Fatalf("agentSessionId = %q", req.AgentSessionID)
+	}
+}
+
 func TestHooks_OpenCodeUserPromptReportsActive(t *testing.T) {
 	t.Setenv("AO_SESSION_ID", "ao-7")
 	cfg := setConfigEnv(t)

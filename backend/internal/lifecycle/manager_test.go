@@ -135,6 +135,22 @@ func TestActivity_MissingSessionReturnsNotFound(t *testing.T) {
 	}
 }
 
+func TestActivity_CapturesNativeSessionIDWithoutChangingActivity(t *testing.T) {
+	m, st, _ := newManager()
+	before := working("mer-1")
+	st.sessions["mer-1"] = before
+	if err := m.ApplyActivitySignal(ctx, "mer-1", ports.ActivitySignal{AgentSessionID: "019e950e-52e0-7411-961b-d380ca7e610f"}); err != nil {
+		t.Fatal(err)
+	}
+	got := st.sessions["mer-1"]
+	if got.Metadata.AgentSessionID != "019e950e-52e0-7411-961b-d380ca7e610f" {
+		t.Fatalf("AgentSessionID = %q", got.Metadata.AgentSessionID)
+	}
+	if got.Activity != before.Activity {
+		t.Fatalf("activity changed from %#v to %#v", before.Activity, got.Activity)
+	}
+}
+
 func TestMarkTerminated(t *testing.T) {
 	m, st, _ := newManager()
 	st.sessions["mer-1"] = working("mer-1")

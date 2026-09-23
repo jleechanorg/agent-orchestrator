@@ -58,6 +58,15 @@ func Derive(agent, event string, payload []byte) (domain.ActivityState, bool) {
 	return derive(event, payload)
 }
 
+// NativeSessionID extracts the native agent session identifier carried by a
+// hook event. Most harnesses do not expose one through this callback yet.
+func NativeSessionID(agent, event string, payload []byte) string {
+	if agent == "codex" && event == "session-start" {
+		return codex.SessionStartAgentSessionID(payload)
+	}
+	return ""
+}
+
 // SupportsHarness reports whether a harness has an activity pipeline at all:
 // a registered deriver here means its adapter installs `ao hooks <harness>`
 // callbacks that can reach the daemon. Status derivation uses this to decide

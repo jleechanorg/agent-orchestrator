@@ -36,7 +36,8 @@ const (
 // POST /api/v1/sessions/{id}/activity. The CLI keeps its own copy so it need
 // not import httpd.
 type setActivityAPIRequest struct {
-	State string `json:"state"`
+	State          string `json:"state,omitempty"`
+	AgentSessionID string `json:"agentSessionId,omitempty"`
 }
 
 // newHooksCommand builds the hidden `ao hooks <agent> <event>` command that
@@ -76,13 +77,14 @@ func (c *commandContext) runHook(ctx context.Context, agent, event string) error
 	}
 
 	state, ok := activitydispatch.Derive(agent, event, payload)
-	if !ok {
+	agentSessionID := activitydispatch.NativeSessionID(agent, event, payload)
+	if !ok && agentSessionID == "" {
 		// Unknown agent, or an event that carries no activity signal: report nothing.
 		return nil
 	}
 
 	path := "sessions/" + url.PathEscape(sessionID) + "/activity"
-	if err := c.postJSON(ctx, path, setActivityAPIRequest{State: string(state)}, nil); err != nil {
+	if err := c.postJSON(ctx, path, setActivityAPIRequest{State: string(state), AgentSessionID: agentSessionID}, nil); err != nil {
 		// Surface the failure for diagnosis, but exit 0: a failed activity
 		// report must not disrupt the agent.
 		c.reportHookFailure(agent, event, sessionID, err)

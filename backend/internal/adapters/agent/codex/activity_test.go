@@ -29,3 +29,12 @@ func TestDeriveActivityState(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionStartAgentSessionID(t *testing.T) {
+	if got := SessionStartAgentSessionID([]byte(`{"session_id":"019e950e-52e0-7411-961b-d380ca7e610f"}`)); got != "019e950e-52e0-7411-961b-d380ca7e610f" {
+		t.Fatalf("SessionStartAgentSessionID() = %q", got)
+	}
+	if got := SessionStartAgentSessionID([]byte(`{"session_id":"   "}`)); got != "" {
+		t.Fatalf("blank session id = %q, want empty", got)
+	}
+}

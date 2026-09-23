@@ -27,7 +27,8 @@ type RuntimeFacts struct {
 // ActivitySignal is pushed by the agent hooks. Only a Valid signal is
 // authoritative; a stale/absent one is ignored rather than read as idleness.
 type ActivitySignal struct {
-	Valid     bool
-	State     domain.ActivityState
-	Timestamp time.Time
+	Valid          bool
+	State          domain.ActivityState
+	AgentSessionID string
+	Timestamp      time.Time
 }

@@ -2408,6 +2408,9 @@ components:
       type: object
     SetActivityRequest:
       properties:
+        agentSessionId:
+          description: Native agent session identifier reported by an agent hook.
+          type: string
         state:
           description: Agent activity state reported by an agent hook.
           enum:
@@ -2416,8 +2419,6 @@ components:
           - waiting_input
           - exited
           type: string
-      required:
-      - state
       type: object
     SetActivityResponse:
       properties:
